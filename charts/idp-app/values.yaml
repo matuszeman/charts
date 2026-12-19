@@ -848,6 +848,9 @@ httpRoutes: {}
 #     #    service:
 #     #      name: my-external-svc     # [required] Name of the target Service (supports tpl)
 #     #      port: 8080                # [required] Service port number or name
+#     #      namespace: other-ns       # Optional, default: the release namespace. A Service in another
+#     #                                # namespace needs a ReferenceGrant there allowing HTTPRoutes from this
+#     #                                # namespace (Gateway API), owned by that namespace's owner.
 #     #
 #     # 2. service.enabled=true: override the port only for this route.
 #     #    The service name is inherited from the deployment. Useful for routing
