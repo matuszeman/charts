@@ -526,3 +526,72 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: "httpRoute 'public': stripPathPrefix is only supported with pathType PathPrefix"
+
+  - it: when service.enabled is false and route service has no namespace, should use the release namespace
+    release:
+      namespace: app-ns
+    set:
+      httpRoutes:
+        public:
+          enabled: true
+          gatewayName: traefik-public
+          domain: example.com
+          host: test
+          path: /
+          service:
+            name: existing-svc
+            port: 8080
+    asserts:
+      - equal:
+          path: spec.rules[0].backendRefs[0]
+          value:
+            group: ""
+            kind: Service
+            name: existing-svc
+            namespace: app-ns
+            port: 8080
+            weight: 1
+
+  - it: when service.enabled is false and route service has a namespace, should route to the Service in that namespace
+    release:
+      namespace: app-ns
+    set:
+      httpRoutes:
+        public:
+          enabled: true
+          gatewayName: traefik-public
+          domain: example.com
+          host: test
+          path: /
+          service:
+            name: homeassistant
+            namespace: network-sys
+            port: 80
+    asserts:
+      - equal:
+          path: spec.rules[0].backendRefs[0]
+          value:
+            group: ""
+            kind: Service
+            name: homeassistant
+            namespace: network-sys
+            port: 80
+            weight: 1
+
+  - it: when service.enabled is true and route service has a namespace, should fail
+    values:
+      - values/service.yaml
+    set:
+      httpRoutes:
+        public:
+          enabled: true
+          gatewayName: traefik-public
+          domain: example.com
+          host: test
+          path: /
+          service:
+            port: 9090
+            namespace: network-sys
+    asserts:
+      - failedTemplate:
+          errorMessage: "httpRoute 'public': service.namespace is only supported with service.enabled=false (a Service the chart doesn't create)"

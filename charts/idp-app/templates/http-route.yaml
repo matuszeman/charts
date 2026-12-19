@@ -10,6 +10,9 @@
 {{- $deploymentName := include "idp-app.deploymentName" (list $ $deploymentKey) }}
 {{- $backendRef := dict }}
 {{- if and $.Values.service.enabled $route.service }}
+{{- if $route.service.namespace }}
+{{- fail (printf "httpRoute '%s': service.namespace is only supported with service.enabled=false (a Service the chart doesn't create)" $routeKey) }}
+{{- end }}
 {{- $backendRef = dict "name" $deploymentName "port" ($route.service.port | required "httpRoute: service.port required when overriding port") }}
 {{- else if $.Values.service.enabled }}
 {{- $backendRef = dict "name" $deploymentName "port" (default "app" $.Values.service.port) }}
@@ -115,7 +118,7 @@ spec:
         - group: ""
           kind: Service
           name: {{ tpl ($backendRef.name | required "httpRoute: service.name required") $ | quote }}
-          namespace: {{ $.Release.Namespace }}
+          namespace: {{ $backendRef.namespace | default $.Release.Namespace }}
           port: {{ $backendRef.port | required "httpRoute: service.port required" }}
           weight: 1
 ---
